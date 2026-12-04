@@ -1,0 +1,5 @@
+{
+  "type": "module",
+  "private": true,
+  "scripts": { "test": "for f in *.test.js decode/*.test.js; do echo == $f; node $f || exit 1; done", "bench": "node bench.js" }
+}

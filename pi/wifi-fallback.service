@@ -1,0 +1,9 @@
+[Unit]
+Description=TO1112 Wi-Fi: home network or own access point
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+Type=oneshot
+TimeoutStartSec=60
+ExecStart=/opt/to1112/wifi-fallback.sh

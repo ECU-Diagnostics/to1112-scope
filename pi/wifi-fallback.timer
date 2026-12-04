@@ -1,0 +1,9 @@
+[Unit]
+Description=TO1112 Wi-Fi fallback check
+
+[Timer]
+OnBootSec=40
+OnUnitActiveSec=60
+
+[Install]
+WantedBy=timers.target

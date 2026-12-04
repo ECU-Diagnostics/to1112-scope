@@ -1,0 +1,2 @@
+# Cross build for the scope is selected on the command line (see build.sh), so that
+# `cargo test --features mock` on the PC keeps using the host target.

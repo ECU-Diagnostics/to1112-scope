@@ -1,0 +1,40 @@
+[package]
+name = "tmcd"
+version = "0.1.0"
+edition = "2021"
+description = "Rust port of daemon/tmcd3.lua for the Hantek TO1112 (F1C100s, ARMv5 soft-float)"
+
+[lib]
+name = "tmcd"
+path = "src/lib.rs"
+
+[[bin]]
+name = "tmcd"
+path = "src/main.rs"
+
+[dependencies]
+libc = "0.2"
+
+[features]
+default = []
+# host-side FPGA / USB-TMC / watchdog mocks (tests, x86_64 only)
+mock = []
+
+[profile.release]
+opt-level = "s"
+lto = true
+panic = "unwind"
+strip = true
+codegen-units = 1
+debug = false
+
+# plain `cargo test` must fail loudly, not skip these silently: run with --features mock
+[[test]]
+name = "mock_test"
+path = "tests/mock_test.rs"
+required-features = ["mock"]
+
+[[test]]
+name = "ui_test"
+path = "tests/ui_test.rs"
+required-features = ["mock"]

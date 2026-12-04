@@ -1,0 +1,98 @@
+<!doctype html><html><head><meta charset="utf-8"><title>TO1112 live (USB)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;background:#0b0f0b;color:#9f9;font:14px monospace}
+#c{width:100vw;height:78vh;display:block}
+#bar{padding:6px 8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{background:#132013;color:#9f9;border:1px solid #2e5a2e;font:inherit;padding:4px 10px;cursor:pointer}
+button.on{background:#2e5a2e;color:#fff}
+#i{padding:4px 8px}
+</style></head>
+<body><canvas id="c"></canvas>
+<div id="bar">Развёртка:
+  <button data-tb="frame">кадр 3.2 мс</button>
+  <button data-tb="0.5">0.5 с/дел</button>
+  <button data-tb="1">1 с/дел</button>
+  <button data-tb="3" class="on">3 с/дел</button>
+  <button data-tb="10">10 с/дел</button>
+  <label><input type="checkbox" id="auto"> авто-масштаб по вертикали</label>
+  <label><input type="checkbox" id="band"> полоса мин/макс (roll)</label>
+</div>
+<div id="i">ждём кадры…</div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),I=document.getElementById('i'),A=document.getElementById('auto'),B=document.getElementById('band');
+const Z1=174,Z2=82,CPD=32,HWV=1.0; let vdiv=1.0; const v1=r=>(r-Z1)/CPD*HWV, v2=r=>(r-Z2)/CPD*HWV;
+let H=[],hT=0,tb='3',last=0,fps=0,lt=performance.now(),seen=performance.now(),lat=0;
+document.querySelectorAll('button[data-tb]').forEach(b=>b.onclick=()=>{
+  tb=b.dataset.tb;document.querySelectorAll('button[data-tb]').forEach(o=>o.classList.toggle('on',o===b));});
+function grid(W,H){
+  x.fillStyle='#0b0f0b';x.fillRect(0,0,W,H);x.strokeStyle='#1d3a1d';x.lineWidth=1;
+  for(let i=0;i<=10;i++){x.beginPath();x.moveTo(i*W/10,0);x.lineTo(i*W/10,H);x.stroke()}
+  for(let i=0;i<=8;i++){x.beginPath();x.moveTo(0,i*H/8);x.lineTo(W,i*H/8);x.stroke()}
+}
+function size(){const W=c.width=c.clientWidth*devicePixelRatio,H=c.height=c.clientHeight*devicePixelRatio;return [W,H]}
+function yMap(H,lo,hi){return v=>H-((v-lo)/(hi-lo||1))*H}
+function vr(){return [-4*vdiv,4*vdiv]}
+function vlabels(W,H){x.fillStyle='#6a6';x.font=(12*devicePixelRatio)+'px monospace';for(let i=0;i<=8;i++){const v=(4-i)*vdiv;x.fillText((v>0?'+':'')+v+'В',4,i*H/8+(i?-4:14)*devicePixelRatio)}}
+// кадр: по каждому столбцу пикселей — штрих мин..макс отсчётов, соединённый с соседним (как у настоящего осциллографа)
+function trace(a,vf,W,Y,col){
+  const n=a.length;if(!n)return;const cols=Math.min(W|0,n);x.strokeStyle=col;x.lineWidth=Math.max(1,devicePixelRatio|0);x.beginPath();
+  for(let k=0;k<cols;k++){
+    const s0=Math.floor(k*n/cols),s1=Math.max(s0+1,Math.floor((k+1)*n/cols));let mn=255,mx=0;
+    for(let i=s0;i<s1;i++){const v=a[i];if(v<mn)mn=v;if(v>mx)mx=v}
+    const px=k*W/cols+0.5,yt=Y(vf(mx)),yb=Y(vf(mn));
+    if(k&1){x.lineTo(px,yb);x.lineTo(px,yt)}else{k?x.lineTo(px,yt):x.moveTo(px,yt);x.lineTo(px,yb)}
+  }
+  x.stroke();
+}
+function drawFrame(d){
+  const [W,H]=size();grid(W,H);let [lo,hi]=vr();
+  if(A.checked){let mn=255,mx=0,m2=255,x2=0;for(const v of d.w1){if(v<mn)mn=v;if(v>mx)mx=v}for(const v of d.w2){if(v<m2)m2=v;if(v>x2)x2=v}
+    lo=Math.min(v1(mn),v2(m2))-0.05;hi=Math.max(v1(mx),v2(x2))+0.05}
+  const Y=yMap(H,lo,hi);if(!A.checked)vlabels(W,H);
+  trace(d.w2,v2,W,Y,'#4af');trace(d.w1,v1,W,Y,'#ff4');
+}
+function drawRoll(r){
+  const [W,H]=size();grid(W,H);
+  const span=10*parseFloat(tb),t0=r.now-span,h=r.h.filter(p=>p[0]>=t0).map(p=>[p[0],v1(p[1]),v1(p[2]),v1(p[3]),v2(p[4]),v2(p[5]),v2(p[6])]);
+  let [lo,hi]=vr();
+  if(A.checked&&h.length){lo=Math.min(...h.map(p=>Math.min(p[1],p[4])))-0.05;hi=Math.max(...h.map(p=>Math.max(p[2],p[5])))+0.05}
+  const Y=yMap(H,lo,hi),X=t=>(t-t0)/span*W;if(!A.checked)vlabels(W,H);
+  const band=(iMin,iMax,iAvg,col,fill)=>{if(!h.length)return;
+    if(B.checked){x.fillStyle=fill;x.beginPath();
+      h.forEach((p,k)=>{k?x.lineTo(X(p[0]),Y(p[iMax])):x.moveTo(X(p[0]),Y(p[iMax]))});
+      for(let k=h.length-1;k>=0;k--)x.lineTo(X(h[k][0]),Y(h[k][iMin]));
+      x.closePath();x.fill()}
+    x.strokeStyle=col;x.lineWidth=Math.max(1,devicePixelRatio|0);x.beginPath();
+    h.forEach((p,k)=>{k?x.lineTo(X(p[0]),Y(p[iAvg])):x.moveTo(X(p[0]),Y(p[iAvg]))});x.stroke()};
+  band(4,5,6,'#4af','rgba(68,170,255,0.18)');band(1,2,3,'#ff4','rgba(255,255,68,0.18)');
+  x.fillStyle='#6a6';x.font=(12*devicePixelRatio)+'px monospace';
+  for(let i=1;i<10;i++)x.fillText('-'+((10-i)*parseFloat(tb))+'с',i*W/10+4,H-6);
+  const p=h[h.length-1];
+  I.textContent=`ROLL ${tb} с/дел (экран ${span} с) | 1 В/дел | CH1 ${p?p[3].toFixed(2):'-'} В, CH2 ${p?p[6].toFixed(2):'-'} В | жёлтый CH1, синий CH2 (среднее за кадр)`;
+}
+async function tick(){
+  try{
+    if(tb==='frame'){
+      const t0=performance.now();
+      const ab=new Uint8Array(await (await fetch('/fb?n='+last)).arrayBuffer());if(ab.length<8008){setTimeout(tick,200);return}
+      const n=ab[0]|ab[1]<<8|ab[2]<<16|ab[3]<<24,age=ab[4]|ab[5]<<8;
+      if(n!==last){const d={n,w1:ab.subarray(8,4008),w2:ab.subarray(4008,8008)};
+        drawFrame(d);const now=performance.now();lat=0.8*lat+0.2*(age+(now-t0));
+        seen=now;fps=0.8*fps+0.2*(1000/(now-lt));lt=now;last=n;
+        let mn=255,mx=0;for(const v of d.w1){if(v<mn)mn=v;if(v>mx)mx=v}
+        I.textContent=`КАДР 3.2 мс/экран | 1 В/дел | CH1 ${v1(mn).toFixed(2)}…${v1(mx).toFixed(2)} В, p-p ${((mx-mn)/CPD).toFixed(2)} В | кадр #${n} | ${fps.toFixed(0)} fps | задержка ≈${lat.toFixed(0)} мс`;}
+      else if(performance.now()-seen>3000) I.textContent='нет новых кадров (поток стоит)';
+    } else {
+      const r0=await (await fetch('/h?since='+hT)).json();
+      if(r0.h.length){H=H.concat(r0.h);hT=H[H.length-1][0]}
+      while(H.length&&H[0][0]<r0.now-120)H.shift();
+      drawRoll({now:r0.now,h:H});
+      if(!H.length||r0.now-H[H.length-1][0]>3) I.textContent+=' | ⚠ нет новых кадров';
+    }
+  }catch(e){I.textContent='сервер недоступен'}
+  if(tb==='frame')setTimeout(tick,0);else requestAnimationFrame(()=>setTimeout(tick,30))}
+const qs=new URLSearchParams(location.search);
+if(qs.get('tb')){tb=qs.get('tb');document.querySelectorAll('button[data-tb]').forEach(o=>o.classList.toggle('on',o.dataset.tb===tb))}
+tick();
+</script><script>if(qs.has('shot'))document.write('<img src="/delay" style="display:none">')</script></body></html>

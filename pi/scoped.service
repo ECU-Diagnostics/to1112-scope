@@ -1,0 +1,27 @@
+[Unit]
+Description=TO1112 oscilloscope server (USB-TMC -> WebSocket :8090)
+After=network.target
+StartLimitIntervalSec=0
+
+[Service]
+# no --allow-shell: ws raw X/Q and non-standard registers are refused (docs/API.md); add it only for a service session
+User=scoped
+Group=plugdev
+ExecStart=/opt/to1112/scoped --port 8090 --cali /opt/to1112/root_cali.dat --web /opt/to1112/web --calib /var/lib/to1112/calib.json
+Restart=always
+RestartSec=2
+Nice=-5
+StateDirectory=to1112
+# hardening (untested on the Pi: if the scope is not found after an update, comment out DevicePolicy/DeviceAllow first)
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+DevicePolicy=closed
+DeviceAllow=char-usb_device rw
+
+[Install]
+WantedBy=multi-user.target

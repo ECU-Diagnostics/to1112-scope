@@ -1,0 +1,2 @@
+# Hantek TO1112 running our USB-TMC daemon
+SUBSYSTEM=="usb", ATTR{idVendor}=="101f", ATTR{idProduct}=="101e", MODE="0660", GROUP="plugdev"

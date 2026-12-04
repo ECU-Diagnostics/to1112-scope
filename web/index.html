@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0c0f">
+<title>TO1112 Осциллограф</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="status">
+    <span class="brand">TO1112</span>
+    <span id="stRun" class="badge stop" title="Состояние сбора">STOP</span>
+    <span id="stTb" class="st" title="Развёртка">—</span>
+    <span id="stSr" class="st" title="Частота дискретизации">—</span>
+    <span id="stTrig" class="st" title="Синхронизация">—</span>
+    <span class="grow"></span>
+    <span id="stFps" class="st dim" title="Кадров в секунду (отрисовано / получено)">— к/с</span>
+    <span id="stLat" class="st dim" title="Задержка от захвата до экрана: возраст кадра на сервере + сеть + отрисовка">—</span>
+    <span id="stJs" class="st dim" title="Время JS на кадр">—</span>
+    <span id="stCal" class="st dim" title="Калибровка нуля и усиления (tools/hw/calib_run.py)">—</span>
+    <span id="stConn" class="conn off" title="Соединение с сервером">нет связи</span>
+    <button id="bAuto" class="autobtn" title="Автомобильная диагностика: каталог проверок датчиков, форсунок, питания, шин">Авто</button>
+    <button id="bPanel"class="icon" data-act="panel" title="Панель управления">☰</button>
+  </header>
+
+  <div id="fab">
+    <button id="bFabRun" class="fabrun" data-act="runstop" title="Пуск/Стоп (Пробел)">RUN</button>
+    <button class="fabsingle" data-act="single" title="Однократный запуск (S)">SINGLE</button>
+  </div>
+
+  <main id="main">
+    <div id="screenWrap">
+      <div id="scr">
+        <canvas id="gl"></canvas>
+        <canvas id="ov"></canvas>
+        <div id="linkBanner" class="linkban" hidden></div>
+      </div>
+    </div>
+
+    <aside id="panel">
+      <section class="grp runrow">
+        <button id="bLive" class="big" data-act="live" title="Вернуться к живому потоку (L)" hidden>LIVE</button>
+        <button class="big auto" data-act="autoset" title="Подбор В/дел и развёртки под сигнал (A)">Автоустановка</button>
+      </section>
+
+      <section class="grp" data-grp="rec">
+        <h3>Запись пуска</h3>
+        <div id="recBox"></div>
+      </section>
+
+      <section class="grp" data-grp="au">
+        <h3>Авто — диагностика</h3>
+        <div class="row"><select id="auTest" class="autest"></select></div>
+        <div class="row"><button id="auApply" class="big auapply" title="Выставить каналы, развёртку и синхронизацию под выбранную проверку">Применить настройки</button></div>
+        <div class="row hint" id="auHint"></div>
+        <div class="row hint" id="auNorm"></div>
+        <div class="row" id="auChW"><label>Канал</label><select id="auCh"><option value="0">CH1</option><option value="1">CH2</option></select></div>
+        <div class="row" id="auScaleW"><label>Бар/В</label><input id="auPerV" type="number" min="0" step="any" style="width:64px" title="Сколько бар на вольт выхода датчика">
+          <label>при 0 В</label><input id="auZero" type="number" step="any" style="width:64px" title="Давление, которое соответствует 0 В: бар"></div>
+        <div class="row" id="auTwo"><label>Зубьев</label><input id="auTeeth" type="number" min="4" max="240" step="1" style="width:64px" title="Число зубьев задающего диска (с учётом пропущенных): 60 для 60−2, 36 для 36−1">
+          <label>пропущ.</label><input id="auMiss" type="number" min="0" max="4" step="1" style="width:48px" title="Сколько зубьев пропущено: 2 для 60−2, 1 для 36−1">
+          <select id="auScheme" title="Частые схемы диска"><option value="">схема</option><option value="60-2">60−2</option><option value="36-1">36−1</option><option value="36-2">36−2</option><option value="30-1">30−1</option><option value="24-1">24−1</option><option value="12-1">12−1</option></select></div>
+        <div class="row" id="auCylW"><label>Цилиндров</label><select id="auCyl"><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="8">8</option></select></div>
+        <div class="row" id="auRefW"><label>Метка</label><select id="auRef" title="Сигнал раз в цикл на другом канале: он даёт номера цилиндров"><option value="none">нет</option><option value="spark">искра</option><option value="edge">ДПРВ</option><option value="probe">щуп Wi-Fi</option></select></div>
+        <div class="row" id="auOrderW"><label>Порядок</label><input id="auOrder" list="auOrders" style="width:120px" title="Порядок работы цилиндров, например 1-3-4-2"><datalist id="auOrders"></datalist>
+          <label>метка на</label><select id="auMark" title="Цилиндр, на котором стоит метка; для ДПРВ подберите по известному цилиндру"></select></div>
+        <div class="row" id="auInjW"><label>Впрысков</label><select id="auInj" title="Сколько раз форсунка срабатывает за цикл (2 оборота): обороты считаются по этому числу"><option value="1">1 за цикл</option><option value="2">2 за цикл</option><option value="4">4 за цикл</option></select></div>
+        <div class="row" id="auVoltW"><label>Бортсеть</label><select id="auVolt" title="12 В — легковой, 24 В — грузовик/автобус: В/дел, триггер и нормы ×2"><option value="12">12 В</option><option value="24">24 В</option></select></div>
+        <div class="row" id="auRearW"><label>Зонд</label><select id="auRear" title="Задний (после катализатора) в норме почти ровный"><option value="0">передний</option><option value="1">задний</option></select></div>
+        <div id="auVerdict" class="auv au-none">выберите проверку</div>
+        <div id="auRows" class="aurows"></div>
+        <div class="row seg"><button class="repAdd" title="Снимок экрана, вердикт и таблица идут в отчёт">В отчёт</button><button class="repOpen" title="Открыть отчёт для печати в PDF">Отчёт</button></div>
+      </section>
+
+      <section class="grp" data-grp="h">
+        <h3>Развёртка</h3>
+        <div class="row">
+          <button data-act="tdiv:-1" title="Быстрее (→)">−</button>
+          <span class="val" data-show="tdiv" data-fmt="tdiv">—</span>
+          <button data-act="tdiv:1" title="Медленнее (←)">+</button>
+        </div>
+        <div class="row">
+          <label>Смещ.</label>
+          <button data-act="hpos:-1" title="Влево">◀</button>
+          <span class="val sm" data-show="trig.pos" data-fmt="hpos">—</span>
+          <button data-act="hpos:1" title="Вправо">▶</button>
+          <button data-act="hpos:0" title="Сброс в центр">0</button>
+        </div>
+        <div class="row seg" title="Режим сбора">
+          <button data-set="acq.mode" data-val="normal">Обычн.</button>
+          <button data-set="acq.mode" data-val="peak">Пик</button>
+          <button data-set="acq.mode" data-val="avg">Усредн.</button>
+          <button data-set="acq.mode" data-val="stream" title="Непрерывный поток без обрывков (авто при ≥5 мс/дел)">Поток</button>
+        </div>
+        <div class="row seg" title="Один канал на 250 МС/с: оба АЦП-ядра CH1 чередуются. Только при выключенном CH2 и ≤2 мкс/дел (сервер сам вернёт 2-канальный режим)">
+          <button data-tog="acq.ch1x2">1 канал 250 МС/с</button>
+        </div>
+        <div class="row" id="ch1x2Hint" hidden><span class="val sm" id="ch1x2Txt"></span></div>
+        <div class="row seg" id="avgRow" title="Усреднение: число последних кадров" hidden>
+          <button data-set="acq.avg_n" data-val="4">4</button>
+          <button data-set="acq.avg_n" data-val="16">16</button>
+          <button data-set="acq.avg_n" data-val="64">64</button>
+          <button data-set="acq.avg_n" data-val="256">256</button>
+        </div>
+        <div class="row seg" title="Hi-res: среднее соседних отсчётов (добавляет разрядность, срезает полосу)">
+          <button data-ui="hires" data-val="1">Hi-res ×1</button>
+          <button data-ui="hires" data-val="2">2</button>
+          <button data-ui="hires" data-val="4">4</button>
+          <button data-ui="hires" data-val="8">8</button>
+          <button data-ui="hires" data-val="16">16</button>
+        </div>
+        <div class="row seg" title="ETS: эквивалентная выборка повторяющегося сигнала. Кадры раскладываются по времени с точностью до доли отсчёта (фаза запуска из самих отсчётов): эффективно ×4/×10/×20 к 125 МС/с. Полоса входа не растёт; для одиночных сигналов не годится. Копится по кадрам, сбрасывается при любой смене настроек.">
+          <button data-ui="ets" data-val="1">ETS выкл</button>
+          <button data-ui="ets" data-val="4">×4</button>
+          <button data-ui="ets" data-val="10">×10</button>
+          <button data-ui="ets" data-val="20">×20</button>
+        </div>
+        <div class="row" id="etsInfo" hidden style="font-size:11px;color:#9aa6b2"></div>
+        <div class="row seg" id="strRow" title="Поток: отображение" hidden>
+          <button data-ui="strView" data-val="auto" title="Авто: ROLL от 50 мс/дел, ниже — программная синхронизация">Авто</button>
+          <button data-ui="strView" data-val="roll" title="Самописец: новое справа">Roll</button>
+          <button data-ui="strView" data-val="trig" title="Развёртка по программной синхронизации">Синхр.</button>
+        </div>
+      </section>
+
+      <section class="grp ch c0" data-grp="c0">
+        <h3><button class="chon" data-tog="ch.0.on" title="Вкл/выкл канал (1)">CH1</button><span class="hint">канал 1</span></h3>
+        <div class="row">
+          <button data-act="vdiv:0:-1" title="Чувствительнее (↓)">−</button>
+          <span class="val" data-show="ch.0.vdiv" data-fmt="vdiv">—</span>
+          <button data-act="vdiv:0:1" title="Грубее (↑)">+</button>
+        </div>
+        <div class="row"><label>Смещ.</label><span class="val sm" data-show="ch.0.offset" data-fmt="volt">—</span><button data-act="off0:0" title="Смещение в 0">0</button></div>
+        <div class="row seg">
+          <button data-set="ch.0.coupling" data-val="DC" title="Открытый вход">DC</button>
+          <button data-set="ch.0.coupling" data-val="AC" title="Закрытый вход">AC</button>
+          <button data-set="ch.0.coupling" data-val="GND" title="Вход на землю">GND</button>
+        </div>
+        <div class="row seg">
+          <button data-set="ch.0.probe" data-val="1">×1</button>
+          <button data-set="ch.0.probe" data-val="10">×10</button>
+          <button data-set="ch.0.probe" data-val="100">×100</button>
+          <button data-tog="ch.0.bwlimit" title="Ограничение полосы">Огр. полосы</button>
+        </div>
+      </section>
+
+      <section class="grp ch c1" data-grp="c1">
+        <h3><button class="chon" data-tog="ch.1.on" title="Вкл/выкл канал (2)">CH2</button><span class="hint">канал 2</span></h3>
+        <div class="row">
+          <button data-act="vdiv:1:-1">−</button>
+          <span class="val" data-show="ch.1.vdiv" data-fmt="vdiv">—</span>
+          <button data-act="vdiv:1:1">+</button>
+        </div>
+        <div class="row"><label>Смещ.</label><span class="val sm" data-show="ch.1.offset" data-fmt="volt">—</span><button data-act="off1:0">0</button></div>
+        <div class="row seg">
+          <button data-set="ch.1.coupling" data-val="DC">DC</button>
+          <button data-set="ch.1.coupling" data-val="AC">AC</button>
+          <button data-set="ch.1.coupling" data-val="GND">GND</button>
+        </div>
+        <div class="row seg">
+          <button data-set="ch.1.probe" data-val="1">×1</button>
+          <button data-set="ch.1.probe" data-val="10">×10</button>
+          <button data-set="ch.1.probe" data-val="100">×100</button>
+          <button data-tog="ch.1.bwlimit">Огр. полосы</button>
+        </div>
+      </section>
+
+      <section class="grp" data-grp="t">
+        <h3>Синхронизация</h3>
+        <div class="row seg">
+          <button data-set="trig.source" data-val="0" class="s0">CH1</button>
+          <button data-set="trig.source" data-val="1" class="s1">CH2</button>
+          <button data-set="trig.slope" data-val="rise" title="По фронту (E)">↑ Фронт</button>
+          <button data-set="trig.slope" data-val="fall" title="По спаду (E)">↓ Спад</button>
+          <button data-set="trig.slope" data-val="both" title="По обоим фронтам (аппаратно; в потоке «Синхр.» ведёт себя как фронт)">↕ Оба</button>
+        </div>
+        <div class="row seg">
+          <button data-set="trig.mode" data-val="auto">Авто</button>
+          <button data-set="trig.mode" data-val="normal">Ждущий</button>
+          <button data-set="trig.mode" data-val="single">Однокр.</button>
+        </div>
+        <div class="row">
+          <label>Уровень</label>
+          <button data-act="tlev:-1">−</button>
+          <span class="val sm" data-show="trig.level" data-fmt="volt">—</span>
+          <button data-act="tlev:1">+</button>
+          <button data-act="tlev50" title="Уровень на середину сигнала">50%</button>
+        </div>
+        <div class="row" title="Холдофф: после срабатывания синхронизация молчит это время. Нужен, чтобы ловить один раз за оборот (зубчатый венец) и не срабатывать на дребезг">
+          <label>Холдофф</label>
+          <input id="hoVal" class="num" type="text" inputmode="decimal" value="" placeholder="авто">
+          <select id="hoUnit"><option value="1e-6">мкс</option><option value="1e-3" selected>мс</option></select>
+          <button data-act="hold:auto" title="Аппаратный минимум (20 нс)">Авто</button>
+        </div>
+        <div class="row" title="Аппаратно, в кадровом режиме (быстрее 5 мс/дел). Срабатывает в конце импульса заданной ширины. ↑ — импульс вверх, ↓ — вниз">
+          <label>Импульс</label>
+          <select id="puCond">
+            <option value="">нет</option>
+            <option value="gt">шире</option>
+            <option value="lt">уже</option>
+            <option value="eq">равен</option>
+            <option value="ne">не равен</option>
+          </select>
+          <input id="puVal" class="num" type="text" inputmode="decimal" value="" placeholder="—">
+          <select id="puUnit"><option value="1e-6">мкс</option><option value="1e-3" selected>мс</option></select>
+        </div>
+        <div class="row" title="Находит пропуск зуба в кадрах и ставит импульсную синхронизацию на него: ширину, полярность, уровень, режим «Ждущий». Сигнал стоит на экране, первый зуб после пропуска в центре">
+          <label>Пропуск</label>
+          <button id="gapTrig" data-act="gaptrig">Синхр. по пропуску</button>
+        </div>
+        <div id="stSoft" hidden>
+          <div class="row" title="Программная синхронизация потока (режим «Синхр.»)">
+            <label>Тип</label>
+            <select id="stType">
+              <option value="edge">Фронт</option>
+              <option value="pulse">Длит. импульса</option>
+              <option value="glitch">Глитч</option>
+              <option value="runt">Рант</option>
+              <option value="window">Окно</option>
+              <option value="timeout">Таймаут</option>
+            </select>
+            <select id="stPol" data-for="pulse glitch runt timeout" title="Полярность">
+              <option value="pos">+</option>
+              <option value="neg">−</option>
+              <option value="either">±</option>
+            </select>
+          </div>
+          <div class="stvar">
+          <div class="row" data-for="pulse">
+            <label>Длит.</label>
+            <select id="stCond" title="Условие на длительность">
+              <option value="lt">&lt;</option>
+              <option value="gt">&gt;</option>
+              <option value="in">в диапазоне</option>
+              <option value="out">вне</option>
+            </select>
+            <input id="stW1" class="num" title="мкс/мс/с: 50u, 2m, 1s">
+            <input id="stW2" class="num" data-for="pulse2" title="верхняя граница">
+          </div>
+          <div class="row" data-for="glitch timeout"><label data-for="glitch">Уже</label><label data-for="timeout">Нет фронта</label><input id="stW1b" class="num" title="мкс/мс/с: 50u, 2m, 1s"></div>
+          <div class="row" data-for="runt window">
+            <label>Пороги</label>
+            <input id="stLo" class="num" title="нижний, В (200m, -0.5)">
+            <input id="stHi" class="num" title="верхний, В">
+            <select id="stWmode" data-for="window" title="Что запускает развёртку">
+              <option value="both">вх./вых.</option>
+              <option value="enter">вход</option>
+              <option value="exit">выход</option>
+            </select>
+          </div>
+          </div>
+          <div class="row nowrap">
+            <label>Holdoff</label>
+            <input id="stHold" class="num" title="Мёртвое время после события; 0 = нет (50u, 2m)">
+            <span id="stCnt" class="val sm" title="События в буфере">—</span>
+            <button data-act="evprev" title="К предыдущему событию">◀</button>
+            <button data-act="evnext" title="К следующему событию">▶</button>
+            <button data-act="evclear" title="Сбросить события">⌫</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="grp collapsed" data-grp="d">
+        <h3>Экран</h3>
+        <div class="row seg">
+          <button data-ui="view" data-val="yt">Y‑T</button>
+          <button data-ui="view" data-val="fft" title="Спектр (F)">БПФ</button>
+          <button data-ui="view" data-val="xy" title="X‑Y (X)">X‑Y</button>
+        </div>
+        <div class="row seg">
+          <button data-ui="draw" data-val="vector" title="Вектор (D)">Вектор</button>
+          <button data-ui="draw" data-val="dots" title="Точки (D)">Точки</button>
+          <button data-ui="thick" data-val="false">Тонко</button>
+          <button data-ui="thick" data-val="true">Толще</button>
+        </div>
+        <div class="row seg" title="Послесвечение (P)">
+          <label>Послесв.</label>
+          <button data-ui="persist" data-val="0">Выкл</button>
+          <button data-ui="persist" data-val="0.2">0,2с</button>
+          <button data-ui="persist" data-val="1">1с</button>
+          <button data-ui="persist" data-val="5">5с</button>
+          <button data-ui="persist" data-val="-1">∞</button>
+          <button data-act="pclear" title="Очистить">⌫</button>
+        </div>
+        <div class="row seg" title="Мало точек на экране (поток): восстановление формы между отсчётами sinc-интерполяцией">
+          <label>Sinc</label>
+          <button data-ui="sinc" data-val="true">Вкл</button>
+          <button data-ui="sinc" data-val="false">Выкл</button>
+        </div>
+        <div class="row seg" title="Курсоры (C)">
+          <label>Курсоры</label>
+          <button data-ui="cursors" data-val="off">Выкл</button>
+          <button data-ui="cursors" data-val="t">Время</button>
+          <button data-ui="cursors" data-val="v">Напр.</button>
+          <button data-ui="cursors" data-val="tv">Оба</button>
+        </div>
+        <div class="row seg fftopt">
+          <label>БПФ</label>
+          <button data-ui="fftSrc" data-val="0" class="s0">CH1</button>
+          <button data-ui="fftSrc" data-val="1" class="s1">CH2</button>
+          <select id="fftWin" title="Окно БПФ">
+            <option value="hann">Ханн</option>
+            <option value="blackman">Блэкман</option>
+            <option value="flattop">Flat‑top</option>
+            <option value="rect">Прямоуг.</option>
+          </select>
+        </div>
+        <div class="row seg fftopt">
+          <label>дБ/дел</label>
+          <button data-ui="fftDb" data-val="5">5</button>
+          <button data-ui="fftDb" data-val="10">10</button>
+          <button data-ui="fftDb" data-val="20">20</button>
+          <label>Верх</label>
+          <button data-act="fftref:-1">−</button><span class="val sm" data-show="@fftRef" data-fmt="db">—</span><button data-act="fftref:1">+</button>
+        </div>
+        <div class="row seg fftopt" title="Усреднение спектра: экспоненциальное по N спектрам или удержание максимума">
+          <label>Усредн.</label>
+          <button data-ui="fftAvg" data-val="0">Выкл</button>
+          <button data-ui="fftAvg" data-val="4">4</button>
+          <button data-ui="fftAvg" data-val="16">16</button>
+          <button data-ui="fftAvg" data-val="64">64</button>
+          <button data-ui="fftAvg" data-val="-1" title="Удержание максимума">Пик</button>
+          <button data-act="fftreset" title="Сбросить усреднение и водопад">⌫</button>
+        </div>
+        <div class="row seg fftopt">
+          <label>Пики</label>
+          <button data-ui="fftPk" data-val="true" title="Таблица 5 сильнейших пиков с интерполяцией частоты">Вкл</button>
+          <button data-ui="fftPk" data-val="false">Выкл</button>
+          <label>Водопад</label>
+          <button data-ui="fftWf" data-val="true" title="История спектра: новое сверху (нижняя треть экрана)">Вкл</button>
+          <button data-ui="fftWf" data-val="false">Выкл</button>
+        </div>
+      </section>
+
+      <section class="grp collapsed" data-grp="mc">
+        <h3>Математика</h3>
+        <div class="row" title="Канал M = CH1 ∘ CH2 (оба канала включены). Для дифференциальной CAN: CH1 на CAN_H, CH2 на CAN_L, M = CH1−CH2">
+          <label>M =</label><select id="mathOp"><option value="off">выкл</option><option value="sub">CH1−CH2</option><option value="add">CH1+CH2</option><option value="mul">CH1×CH2</option></select></div>
+        <div class="row"><label>В/дел</label><input id="mathVdiv" type="number" min="0.001" step="any" style="width:80px">
+          <label>Смещ., В</label><input id="mathOff" type="number" step="any" style="width:80px"></div>
+      </section>
+
+      <section class="grp collapsed" data-grp="ig">
+        <h3>Зажигание</h3>
+        <div class="row hint">Вторичная цепь через индуктивный датчик (поток). Напряжения — на входе осциллографа, не кВ.</div>
+        <div class="row"><label>Вкл</label><input id="ignOn" type="checkbox">
+          <label>Канал</label><select id="ignCh"><option value="0">CH1</option><option value="1">CH2</option></select>
+          <select id="ignPol" title="Полярность датчика"><option value="auto">авто</option><option value="pos">+</option><option value="neg">−</option></select></div>
+        <div class="row"><label>Искр/оборот</label><select id="ignSpr" title="0,5: одна катушка на цилиндр (искра раз в 2 оборота); 1: сдвоенная"><option value="0.5">0,5</option><option value="1">1</option></select>
+          <label>Порог, В</label><input id="ignThr" type="number" min="0" step="any" style="width:70px" title="0 = авто (40% от максимума)"></div>
+        <div class="row hint" id="ignInfo"></div>
+        <div id="ignVerdict" class="auv au-none"></div>
+        <div class="row" id="ignViewW" hidden><label>Вид</label><select id="ignView"><option value="parade">парад</option><option value="raster">растр</option></select></div>
+        <canvas id="ignPlot" class="ignplot" hidden></canvas>
+        <div id="ignTbl" class="declist"></div>
+      </section>
+
+      <section class="grp collapsed" data-grp="m">
+        <h3>Измерения</h3>
+        <div id="measPick" class="measpick"></div>
+        <div class="row seg" title="Мин/макс/среднее/σ каждого выбранного измерения за последние N обновлений (только пока идёт сбор)">
+          <label>Статистика</label>
+          <button data-ui="mstat" data-val="true">Вкл</button>
+          <button data-ui="mstat" data-val="false">Выкл</button>
+          <button data-ui="mstatN" data-val="16">16</button>
+          <button data-ui="mstatN" data-val="64">64</button>
+          <button data-ui="mstatN" data-val="256">256</button>
+          <button data-act="mstatclear" title="Сбросить накопленное">⌫</button>
+        </div>
+        <div class="row seg" title="Гистограмма напряжения выбранного канала на правом краю экрана">
+          <label>Гистограмма</label>
+          <button data-ui="hist" data-val="true">Вкл</button>
+          <button data-ui="hist" data-val="false">Выкл</button>
+        </div>
+      </section>
+
+      <section class="grp collapsed" data-grp="dec">
+        <h3>Декодер</h3>
+        <div class="row"><label>Протокол</label><select id="decProto"></select>
+          <span class="dec-src"><label>Канал</label><select id="decSrc"><option value="0">CH1</option><option value="1">CH2</option></select></span></div>
+        <div class="row dec-baud"><label>Скорость</label><input id="decBaud" type="number" min="0" step="1" style="width:80px" title="0 = авто">
+          <span class="dec-parity"><select id="decParity"><option value="none">8N1</option><option value="even">8E1</option><option value="odd">8O1</option></select></span></div>
+        <div class="row dec-can"><label>Бит/с</label><select id="decCanRate"><option value="0">авто</option><option>33333</option><option>83333</option><option>100000</option><option>125000</option><option>250000</option><option>500000</option><option>800000</option><option>1000000</option></select>
+          <select id="decCanSrc"><option value="h">CAN_H</option><option value="l">CAN_L</option><option value="diff">CH1−CH2 (диф.)</option></select></div>
+        <div class="row dec-canfd" hidden><label>Данные</label><select id="decCanFdRate"><option value="0">авто</option><option>1000000</option><option>2000000</option><option>4000000</option><option>5000000</option><option>8000000</option></select></div>
+        <div class="row dec-canfd" hidden><label>candump</label><input id="decDump" type="file" accept=".log,.txt,text/plain" style="max-width:170px" title="Лог адаптера: candump -l; кадры прибора сравниваются с ним по ID/данным"></div>
+        <div class="row hint dec-canfd" id="decDumpInfo" hidden></div>
+        <div class="row hint" id="decHint"></div>
+        <div id="canLogBox" hidden>
+          <div class="row"><label>ID</label><input id="canFilter" type="text" placeholder="7DF, 100-1FF, err" style="width:130px" title="Фильтр: hex-ID и диапазоны через запятую; err — только ошибки; ok; rtr">
+            <button id="canCsv" title="Скачать журнал (с учётом фильтра) в CSV">CSV</button><button id="canClear" title="Очистить журнал">⌫</button></div>
+          <div class="row"><label>DBC</label><input id="canDbc" type="file" accept=".dbc" style="max-width:170px"></div>
+          <div id="canLog" class="declist canlog" title="Клик по строке — показать пакет"></div>
+        </div>
+        <div id="canPhysBox" class="dec-canphys" hidden>
+          <div class="row"><button id="canPreset" title="CH1 = CAN_H, CH2 = CAN_L: оба канала 1 В/дел DC, 100 мкс/дел (4 МС/с, 8 точек на бит при 500 кбит/с, 2–4 кадра в окне), триггер CH1 ↑ 3 В, CH1−CH2">Пресет: CAN 2 провода</button>
+            <button id="canPhysClr" title="Сбросить накопленную статистику">⌫</button></div>
+          <div id="canPhys" class="declist canphys" title="Физика шины по кадрам (CH1 = CAN_H, CH2 = CAN_L); накопление по последним 100 кадрам"></div>
+        </div>
+        <div id="decList" class="declist"></div>
+      </section>
+
+      <section class="grp collapsed" data-grp="g">
+        <h3>Сегменты</h3>
+        <div class="row seg" title="Сегментная память: каждое срабатывание триггера (поток) или каждый кадр (кадровый режим) сохраняется как сегмент">
+          <button id="segTog" data-seg="tog">Старт</button>
+          <button id="segAll" data-seg="all" title="Все сегменты наложением (послесвечение), выбранный выделен">Наложение</button>
+          <button data-seg="clear" title="Удалить все сегменты">⌫</button>
+        </div>
+        <div class="row">
+          <label>Макс.</label>
+          <select id="segMax"><option>10</option><option>100</option><option>500</option><option>1000</option><option>5000</option></select>
+          <label>Окно</label>
+          <input id="segLen" class="num" title="Длина сегмента в потоковом режиме (2m, 500u); положение триггера как на экране">
+          <select id="segCh" title="Канал для списка, графика и измерений"><option value="0">CH1</option><option value="1">CH2</option></select>
+        </div>
+        <div class="row seg">
+          <button data-seg="first" title="К первому">⏮</button>
+          <button data-seg="prev" title="Предыдущий сегмент">◀</button>
+          <span id="segCnt" class="val sm" title="Номер выбранного / сколько сохранено">—</span>
+          <button data-seg="next" title="Следующий сегмент">▶</button>
+          <button data-seg="last" title="К последнему">⏭</button>
+        </div>
+        <canvas id="segCv" class="segcv"></canvas>
+        <div class="row hint" id="segInfo"></div>
+        <div id="segList" class="declist"></div>
+        <div class="row seg">
+          <button data-seg="csv1" title="Выбранный сегмент в CSV">CSV сегмента</button>
+          <button data-seg="csvall" title="Все сегменты в одном CSV">CSV всех</button>
+        </div>
+      </section>
+
+      <section class="grp collapsed" data-grp="probe">
+        <h3>Щуп Wi-Fi</h3>
+        <div class="row hint stvar" id="prInfo">нет связи: щуп не найден в сети</div>
+        <div class="row"><label>На экране</label><input type="checkbox" id="prShow" title="Метки сверху, медленные сигналы снизу на своей шкале"></div>
+        <div class="row"><label>Сдвиг</label><input id="prSkew" type="number" step="0.1" style="width:70px" title="Постоянная поправка времени щупа, мс"><label>мс</label></div>
+        <div class="row"><label>Свести с</label><select id="prCh" title="Канал, на который подан тот же сигнал, что и на щуп"><option value="0">CH1</option><option value="1">CH2</option></select><button id="prCal" title="Один сигнал на канал и на вход щупа, 8 и больше импульсов за 3 с, реже 25 в секунду: сдвиг посчитается сам">Свести</button></div>
+      </section>
+
+      <section class="grp collapsed" data-grp="ref">
+        <h3>Эталоны</h3>
+        <div class="row"><select id="refSel" class="refw" title="Сохранённые осциллограммы"></select></div>
+        <div class="row"><input id="refName" class="refw" maxlength="60" placeholder="имя (по умолчанию: проверка и время)" title="Имя нового эталона"></div>
+        <div class="row seg">
+          <button id="refSave" title="Запомнить то, что сейчас на экране, в вольтах и секундах">Сохранить</button>
+          <button id="refShow" title="Наложить выбранный эталон на экран и считать отличие">Показать</button>
+          <button id="refDel" title="Удалить выбранный эталон">Удалить</button>
+        </div>
+        <div class="row seg">
+          <button id="refOut" title="Скачать все эталоны одним файлом">В файл</button>
+          <button id="refIn" title="Добавить эталоны из файла">Из файла</button>
+          <input id="refFile" type="file" accept=".json,application/json" hidden>
+        </div>
+        <div class="row hint stvar" id="refInfo"></div>
+      </section>
+
+      <section class="grp collapsed" data-grp="x">
+        <h3>Экспорт</h3>
+        <div class="row seg">
+          <button data-act="png" title="Снимок экрана (Ctrl+S)">Снимок PNG</button>
+          <a id="csvLink" class="btn" href="/export.csv" download>CSV</a>
+          <button data-act="help" title="Клавиши (?)">Клавиши</button>
+        </div>
+        <div class="row"><input id="repCar" class="refw" maxlength="120" placeholder="для отчёта: автомобиль, пробег, жалоба" title="Первая строка отчёта"></div>
+        <div class="row seg"><button class="repAdd" title="Снимок экрана, вердикт и таблица идут в отчёт">В отчёт</button><button class="repOpen" title="Открыть отчёт для печати в PDF">Отчёт</button><button id="repClr" title="Начать новый отчёт">Очистить</button></div>
+      </section>
+    </aside>
+  </main>
+
+  <footer id="bottom">
+    <div id="badges">
+      <span class="cb c0" data-act="sel:0"><b>1</b><span id="bd0">—</span></span>
+      <span class="cb c1" data-act="sel:1"><b>2</b><span id="bd1">—</span></span>
+      <span class="cb tb"><b>H</b><span id="bdH">—</span></span>
+      <span class="cb tr"><b>T</b><span id="bdT">—</span></span>
+    </div>
+    <div id="meas"></div>
+  </footer>
+</div>
+
+<div id="toast"></div>
+<div id="help" class="modal" hidden>
+  <div class="box">
+    <h2>Управление</h2>
+    <table>
+      <tr><td>Пробел</td><td>RUN / STOP</td></tr>
+      <tr><td>S</td><td>SINGLE</td></tr>
+      <tr><td>A</td><td>Автоустановка</td></tr>
+      <tr><td>L</td><td>Поток: в эфир (из истории)</td></tr>
+      <tr><td>← / →</td><td>Развёртка медленнее / быстрее</td></tr>
+      <tr><td>↑ / ↓</td><td>В/дел активного канала</td></tr>
+      <tr><td>Shift + ↑/↓</td><td>Смещение активного канала</td></tr>
+      <tr><td>PgUp / PgDn</td><td>Уровень синхронизации</td></tr>
+      <tr><td>1 / 2</td><td>Выбрать канал (повторно — вкл/выкл)</td></tr>
+      <tr><td>T / E / M</td><td>Источник / фронт‑спад / режим синхронизации</td></tr>
+      <tr><td>C</td><td>Курсоры</td></tr>
+      <tr><td>F / X</td><td>БПФ / X‑Y</td></tr>
+      <tr><td>D</td><td>Вектор / точки</td></tr>
+      <tr><td>P</td><td>Послесвечение</td></tr>
+      <tr><td>Ctrl+S</td><td>Снимок PNG</td></tr>
+      <tr><td>Колесо</td><td>Развёртка; Shift+колесо — В/дел; у левого края — смещение, у правого — уровень</td></tr>
+      <tr><td>Мышь / палец</td><td>Тянуть маркеры: каналы слева, уровень синхр. справа, положение синхр. сверху, курсоры. Двойной клик по маркеру — сброс.</td></tr>
+      <tr><td>Поток (≥5 мс/дел)</td><td>Тянуть по горизонтали — прокрутка всей истории; колесо / щипок — плавный масштаб до отдельных отсчётов; двойной клик или L — снова в эфир</td></tr>
+      <tr><td>Два пальца</td><td>Щипок по горизонтали — развёртка, по вертикали — В/дел</td></tr>
+    </table>
+    <p class="dim">Параметры URL: <code>?mock=1</code> — встроенная имитация, <code>?ws=host:port</code>, <code>?gl=0</code> — Canvas 2D.</p>
+    <button data-act="help">Закрыть</button>
+  </div>
+</div>
+
+<script src="core.js"></script>
+<script src="render.js"></script>
+<script src="dsp.js"></script>
+<script src="mock.js"></script>
+<script src="stream.js"></script>
+<script src="anlib.js"></script>
+<script src="softtrig.js"></script>
+<script src="anpanel.js"></script>
+<script src="segments.js"></script>
+<script src="ignpanel.js"></script>
+<script src="autopanel.js"></script>
+<script src="probe.js"></script>
+<script src="refs.js"></script>
+<script src="report.js"></script>
+<script src="to1r.js"></script>
+<script src="recview.js"></script>
+<script src="recpanel.js"></script>
+<script src="mathch.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

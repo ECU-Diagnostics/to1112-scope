@@ -1,0 +1,7 @@
+{
+  "_doc": "Per-channel, per-range calibration: zero = raw ADC code of 0 V, cpd = codes per division (25 = phoenix fixed value). 'default' is used for ranges without an entry. Zero 174/82 is the phoenix boot state (bias +46/-46) and holds while hwmap CAPS['offset'] is False; once the offset DAC is driven (hwmap.load_calibration) the server must use zero 128 (hwmap.ZERO_RAW) and add the bias itself. Update via WS {\"cmd\":\"calib\",...} / {\"cmd\":\"calib_zero\",\"ch\":N} or edit by hand (server reloads on start).",
+  "ch": [
+    {"default": {"zero": 174, "cpd": 25}, "1V": {"zero": 174, "cpd": 25}},
+    {"default": {"zero": 82, "cpd": 25}, "1V": {"zero": 82, "cpd": 25}}
+  ]
+}

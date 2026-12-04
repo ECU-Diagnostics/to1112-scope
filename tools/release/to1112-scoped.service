@@ -1,0 +1,12 @@
+[Unit]
+Description=TO1112 oscilloscope server (:8090)
+
+[Service]
+# End-user install: no --allow-shell (ws raw X/Q and foreign registers stay refused). Developers who use tools/swap_*.py, push_bin.py
+# add --allow-shell to ExecStart (systemctl --user edit to1112-scoped).
+ExecStart="%h/.local/share/to1112/bin/scoped" --port 8090 --web "%h/.local/share/to1112/web" --calib "%h/.local/share/to1112/data/calib.json" --cali "%h/.local/share/to1112/data/root_cali.dat"
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target
