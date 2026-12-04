@@ -2,7 +2,7 @@
 name = "tmcd"
 version = "0.1.0"
 edition = "2021"
-description = "Rust port of daemon/tmcd3.lua for the Hantek TO1112 (F1C100s, ARMv5 soft-float)"
+description = "On-scope USB-TMC daemon for the Hantek TO1112 (F1C100s, ARMv5 soft-float)"
 
 [lib]
 name = "tmcd"

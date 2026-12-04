@@ -1,5 +1,5 @@
 //! FPGA register / ring-buffer access over SPI (phoenix protocol, see docs/FACTS.md).
-//! A faithful port of the SPI half of daemon/tmcd3.lua.
+//! SPI side of the on-scope daemon: FPGA register access and sample readout.
 
 use crate::hal::Bus;
 

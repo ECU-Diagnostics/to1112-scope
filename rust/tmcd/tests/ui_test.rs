@@ -142,7 +142,7 @@ fn atomic_save_and_failure_keeps_dirty() {
     assert!(!std::path::Path::new(&format!("{}.tmp", p)).exists(), "tmp renamed away");
     assert_eq!(store::load(&[p.clone()]), { let mut d = s.clone(); d.norm(); d });
     // every path unwritable: None, and the old file is untouched
-    let bad = "/nonexistent-dir/x/ui.lua".to_string();
+    let bad = "/nonexistent-dir/x/ui.cfg".to_string();
     assert_eq!(store::save(&s, &[bad.clone()], Some(&bad)), None);
     // a truncated file on disk loads as defaults instead of panicking
     let full = std::fs::read(&p).unwrap();

@@ -1,8 +1,8 @@
 #!/bin/sh
 # TO1112 autostart hook. /dso/etc/boot.sh runs it in the background right after the stock
 # /dso/app/app has launched phoenix + dsod. Phoenix still loads the FPGA; once it has, we kill
-# phoenix/dsod and run our daemon: Rust first, Lua (d3.lua) if Rust does not come up, and if
-# neither does the hardware watchdog reboots the scope and the failure counter takes over.
+# phoenix/dsod and run our Rust daemon; if it does not come up, the hardware watchdog reboots the scope and the
+# failure counter takes over.
 #
 # Off switches (any one -> the scope stays stock):
 #   /dso/etc/ours/disable  kernel arg ours=off  (/data/ours.disable and /cache/ours.disable work
@@ -45,8 +45,6 @@ while :; do
 done
 [ -e /tmp/ours.disable ] && { log "disabled by /tmp/ours.disable"; setf fails $N; exit 0; }
 
-cp $D/lua/*.lua /tmp/ 2>/dev/null
-printf '/tmp\nlua /tmp/d3.lua \n' > /tmp/swap.lua.cmd    # tools/swap_daemon.py --restore uses it
 cd /tmp
 kill -9 $(pidof dsod) $(pidof phoenix)
 log "phoenix/dsod killed"
@@ -58,14 +56,6 @@ ready() {  # $1 = pid, $2 = output file; up to 12 s (watchdog bites at 16 s)
     kill -0 $1 2>/dev/null || return 1
     sleep 0.2; j=$((j + 1))
   done
-  return 1
-}
-start_lua() {
-  lua /tmp/d3.lua > /tmp/d3.out 2>&1 &
-  LP=$!
-  if ready $LP /tmp/d3.out; then log "lua daemon up (pid $LP)"; return 0; fi
-  log "lua daemon failed: $(tail -n 3 /tmp/d3.out | tr '\n' '|')"
-  kill -9 $LP 2>/dev/null
   return 1
 }
 stable() { ( sleep $STABLE; kill -0 $1 2>/dev/null && { setf fails 0 && log "stable, fails reset"; } ) & }
@@ -88,8 +78,8 @@ if [ -n "$RP" ]; then
   RC=$?
   log "rust daemon exited rc=$RC"
   [ $RC -eq 0 ] && exit 0      # clean Q: the scope reboots by design
-  start_lua && stable $LP
+  log "rust daemon crashed; watchdog will reboot"
   exit 0
 fi
-start_lua && stable $LP || log "no daemon; watchdog will reboot"
+log "no daemon; watchdog will reboot"
 exit 0

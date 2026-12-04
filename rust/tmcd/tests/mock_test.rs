@@ -1,5 +1,5 @@
 #![cfg(feature = "mock")]
-//! Port of daemon/mock_test.lua: protocol checks against the mock FPGA/USB (real clock, real threads).
+//! Protocol checks against the mock FPGA/USB (real clock, real threads).
 use std::time::{Duration, Instant};
 use tmcd::mock::*;
 
@@ -333,6 +333,7 @@ fn stream_peak_trailer() {
 }
 
 #[test]
+#[ignore = "needs the cold-boot register table captured from your own scope (src/coldseq.rs is empty in the public repo)"]
 fn cold_replay_writes_the_whole_table() {
     let m = std::sync::Arc::new(std::sync::Mutex::new(Model::new(false)));
     let mut b: Box<dyn tmcd::hal::Bus> = Box::new(MockBus { m: m.clone() });

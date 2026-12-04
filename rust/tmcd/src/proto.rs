@@ -1,5 +1,5 @@
-//! Command-line parsing helpers. Byte-for-byte the same rules as the Lua patterns in
-//! daemon/tmcd3.lua (`words`, `hexarg`, `decarg`, `parse_item`).
+//! Command-line parsing helpers: exact tokenizing rules of the daemon protocol
+//! (`words`, `hexarg`, `decarg`, `parse_item`).
 
 pub fn is_ws(b: u8) -> bool {
     matches!(b, b' ' | b'\t' | b'\n' | 0x0b | 0x0c | b'\r')
@@ -17,7 +17,7 @@ pub fn trim(s: &[u8]) -> &[u8] {
     &s[a..b]
 }
 
-/// Lua: `s:match("^%s*(%S+)%s*(%S*)%s*(%S*)")` -> (first, second, third)
+/// Pattern: `s:match("^%s*(%S+)%s*(%S*)%s*(%S*)")` -> (first, second, third)
 pub fn words(s: &[u8]) -> (Option<&[u8]>, &[u8], &[u8]) {
     fn take(s: &[u8]) -> (&[u8], &[u8]) {
         let mut i = 0;
@@ -103,7 +103,7 @@ pub fn parse_item(s: &[u8]) -> Result<Item, String> {
 }
 
 /// `B item;item;...` -> items, or the full "ERR ..." reply text. `body` is the request
-/// without its first character (Lua: `ssub(s, 2)`).
+/// without its first character (i.e. drop the first byte).
 pub fn parse_batch(body: &[u8]) -> Result<Vec<Item>, String> {
     if body.is_empty() || !is_ws(body[0]) {
         return Err("ERR batch syntax".into());
@@ -129,7 +129,7 @@ pub fn parse_batch(body: &[u8]) -> Result<Vec<Item>, String> {
     Ok(items)
 }
 
-/// `D path hexoff hexlen` (request already trimmed): Lua `^%S+%s+(%S+)%s+(%x+)%s+(%x+)%s*$`
+/// `D path hexoff hexlen` (request already trimmed): pattern `^%S+%s+(%S+)%s+(%x+)%s+(%x+)%s*$`
 pub fn parse_dump(s: &[u8]) -> Option<(String, u64, u64)> {
     let (_, r) = split_word(s)?;
     let (path, r) = split_word(r)?;
@@ -168,7 +168,7 @@ fn split_word(s: &[u8]) -> Option<(&[u8], &[u8])> {
     Some((&s[..j], &s[j..]))
 }
 
-/// `X cmd`: Lua `^%S+%s+(.+)$` on the trimmed request.
+/// `X cmd`: pattern `^%S+%s+(.+)$` on the trimmed request.
 pub fn parse_exec(s: &[u8]) -> Option<&[u8]> {
     let mut j = 0;
     while j < s.len() && !is_ws(s[j]) {
@@ -187,7 +187,7 @@ pub fn parse_exec(s: &[u8]) -> Option<&[u8]> {
     Some(&s[k..])
 }
 
-/// `GS [minN [ms]]`: Lua `^%S+%s+(%d+)%s*(%d*)` -> (a1, a2) digit strings
+/// `GS [minN [ms]]`: pattern `^%S+%s+(%d+)%s*(%d*)` -> (a1, a2) digit strings
 pub fn parse_gs(s: &[u8]) -> (Option<u64>, Option<u64>) {
     let mut j = 0;
     while j < s.len() && !is_ws(s[j]) {

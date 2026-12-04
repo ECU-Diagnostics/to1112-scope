@@ -17,7 +17,7 @@ estimates; measure with `tools/bench_hw.py`.
 Cycle was sum(host, SPI); with prefetch it is max(host, SPI). Expected raw F?: 163 -> 220-300 fps; with a ws client
 85 -> 150+ fps (the GIL fix is the likely dominant part there). All unproven until measured.
 
-## What changed in daemon/tmcd3.lua (protocol stays compatible; V still "TMCD3 1")
+## What changed in the daemon (protocol stays compatible; V still "TMCD3 1")
 1. **CS by direct PIO**: GPIO135 = PE7. PIO page 0x01C20000, PE_CFG0 0x01C20890 (bits 30:28 = 001 output),
    PE_DAT 0x01C208A0 bit 7. Via /dev/mem mmap with self-test (CFG0 check + toggling by sysfs must show in DAT);
    on any failure falls back to sysfs written through an open fd. `K 0` forces sysfs, `K 1` mmap, `K` reports;

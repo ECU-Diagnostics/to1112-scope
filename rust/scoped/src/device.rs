@@ -340,7 +340,7 @@ pub struct UsbReader {
     legacy: Option<bool>,
     legacy_seq: u32,
     sess: StreamSession,
-    /// channel mask last sent with `C` (0 = unknown) and whether the daemon knows `C` (Lua does not)
+    /// channel mask last sent with `C` (0 = unknown) and whether the daemon knows `C` (older daemon builds do not)
     chm: u8,
     chm_ok: bool,
     /// frame window shift last sent with `O` (ring units; None = unknown, resent after a reconnect)
@@ -759,7 +759,7 @@ impl UsbReader {
         self.resync()?;
         if self.g_bad {
             crate::warn_!("daemon has no working G command ({}): streaming unavailable", e);
-            self.sh.post_status(&[("daemon", json!("no G command: update tmcd3.lua for stream mode"))]);
+            self.sh.post_status(&[("daemon", json!("no G command: update tmcd for stream mode"))]);
             self.sh.wake.wait(2.0);
         }
         self.g_bad = true;
@@ -1272,7 +1272,7 @@ mod tests {
         let mut r = queued(&[], 0);
         r.g_refused("a").unwrap();
         r.g_refused("b").unwrap();
-        assert_eq!(r.sh.hub().status["daemon"], "no G command: update tmcd3.lua for stream mode");
+        assert_eq!(r.sh.hub().status["daemon"], "no G command: update tmcd for stream mode");
     }
 
     #[test]

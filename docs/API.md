@@ -1,7 +1,7 @@
 # Interfaces between components (contract — keep in sync)
 
 ```
-[scope] rust/tmcd (daemon/tmcd3.lua = Lua fallback)  --USB-TMC-->  [host: laptop / Pi] rust/scoped (server/scoped.py = Python reference, used by server/test_scoped.py)  --WebSocket :8090/ws-->  [browser] web/index.html (+ web/dsp.js)
+[scope] rust/tmcd  --USB-TMC-->  [host: laptop / Pi] rust/scoped (server/scoped.py = Python reference, used by server/test_scoped.py)  --WebSocket :8090/ws-->  [browser] web/index.html (+ web/dsp.js)
 ```
 
 ## 1. Daemon <-> server (USB-TMC, ASCII command, one reply per command)
@@ -20,7 +20,7 @@ Host sends a command string; daemon always answers exactly one reply.
 - `B W rr vvvv;S vvvvvvvv;A rr vvvv;...` batch, applied atomically between acquisitions -> "OK"
 - `N n` set npts, 1..5000 (NMAX; larger -> `ERR`; the daemon chunks SPI reads by the spidev buffer size; default 4000, `fpga.rs`) -> "OK"
 - Limits (`rust/tmcd/src/engine.rs`, `proto.rs`): `W`/`A` reg <= FF, val <= FFFF; `S` word <= FFFFFFFF; `R` reg <= 3F, reply is 4 hex digits. Batch `B` body must start with whitespace, items separated by `;` (max 256), only `W`/`A`/`S` allowed; errors `ERR batch syntax`, `ERR empty batch`, `ERR batch item N: ...`, `ERR batch too long`. Items are applied under the FPGA lock, then re-armed, then `OK`.
-- Other commands (Rust daemon, `rust/tmcd/src/engine.rs` `handle()`). The Lua daemon `daemon/tmcd3.lua` implements only `F?`, `W`/`S`/`A`, `R`, `B`, `N`, `T`, `V`, `D`, `X`, `Z`, `G`, `GS`, `GX`, `P`, `K`, `I`, `M`, `E`, `Q`; it has no `C`, `U`, `GB`, `GP`, `H`, `O`, `Y`, `HV`, `UR`, `MV`.
+- Other commands (Rust daemon, `rust/tmcd/src/engine.rs` `handle()`).
   - `C m` channel mask 1..3 (1 = CH1, 2 = CH2, 3 = both; default 3) -> "OK"; reflected in header byte 11
   - `U n` frame step 1..2 (ring units per sample of a lane; default `FRAME_STEP` = 2, `fpga.rs`) -> "OK"
   - `T ms` 0..60000 (default 100): how long `F?` waits for a finished acquisition; 0 = no wait -> "OK"
@@ -46,7 +46,7 @@ Host sends a command string; daemon always answers exactly one reply.
 - `Q` -> "BYE", daemon exits (the scope reboots by design).
 - Unknown command -> `ERR unknown command`; empty -> `ERR empty`; requests >= 4096 bytes -> `ERR too long`; errors are `ERR <text>`.
 Daemon stays dumb (register level). Physics (sample rate formulas, V/div tables, trigger level math) lives in the server (`rust/scoped`, state.rs), so it can change without touching the scope console.
-Lua daemon code MUST be pure ASCII (console upload corrupts UTF-8) and must pet /dev/watchdog at least every 0.5 s; the Rust daemon pets it itself.
+The daemon pets /dev/watchdog itself (at least every 0.5 s).
 
 ## 2. Server <-> browser (WebSocket `/ws` on port 8090, plus static files from web/)
 Server -> client, binary message (one per frame):

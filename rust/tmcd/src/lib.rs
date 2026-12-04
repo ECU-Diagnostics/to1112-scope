@@ -1,4 +1,4 @@
-//! tmcd: Rust port of daemon/tmcd3.lua (Hantek TO1112 on-scope TMC daemon).
+//! tmcd: Hantek TO1112 on-scope USB-TMC daemon in Rust.
 /// stderr/stdout lines that never panic or fail the caller (EPIPE on a dead supervisor pipe would
 /// kill the reader thread and stop the watchdog)
 #[macro_export]

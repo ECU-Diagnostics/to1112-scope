@@ -29,7 +29,7 @@ Text `{"type":"stream","seg","from_index","nch","ch":[{zero,cpd,vdiv,on}],"tdiv"
 - Real `app.js` + `stream.js` under a fake DOM (node vm) against `scoped.py --mock` on port 8091: roll monotonic, sweep at 10 ms/div, drag-pan into history, zoom down to 10 samples (strip + dots), STOP/RUN, measurements, FFT, no JS errors. Not run in a real browser.
 
 ## Check on hardware
-1. Daemon has `G` (otherwise the status says "no G command: update tmcd3.lua for stream mode").
+1. Daemon has `G` (otherwise the status says "no G command: update tmcd for stream mode").
 2. Log line `stream rate: nominal ... measured ...` every 5 s: measured should equal nominal (`STREAM_NOMINAL_X = 1.0` since 29.10; the real rate = register rate 250e6/d, e.g. 1 kHz square = 1250 samples per half period at 2.5 MS/s). A stable factor of 2 would mean the old ring-unit bug is back; do not pin it with `STREAM_RATE_FACTOR` before finding why.
 3. How often overrun (red bands) and re-arm (flag bit1) gaps occur; whether `G R` + forced hardware trigger "normal" behaves; picture at 50 ms/div must show no torn chunks and no lag (delay ~max(30 ms, 2.2 chunk intervals)).
 4. Raw commands between polls (the `raw` command shares the USB queue with G).

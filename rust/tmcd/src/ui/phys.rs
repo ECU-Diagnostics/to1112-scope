@@ -1,4 +1,4 @@
-//! Port of daemon/uiphys.lua: pure physics / register tables for the on-device UI.
+//! Pure physics / register tables for the on-device UI.
 //! No I/O except `load_cali`. Ops: W reg,val | A adcreg,val | S 595 word.
 
 use std::sync::OnceLock;

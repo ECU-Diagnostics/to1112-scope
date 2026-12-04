@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Hardware latency/throughput benchmark for the TO1112 daemon (tmcd3.lua).
+"""Hardware latency/throughput benchmark for the TO1112 daemon (tmcd).
 
 !! STOP server/scoped.py FIRST !!  It holds the USB interface; two hosts at
 once corrupt each other's TMC tags.  This tool talks to the scope directly

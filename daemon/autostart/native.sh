@@ -173,8 +173,6 @@ work() {
   grep -q ' /data ' /proc/mounts || /dso/etc/mount_data_mtd.sh >/dev/null 2>&1   # UI settings live there
   log "system ready"
 
-  cp $D/lua/*.lua /tmp/ 2>/dev/null
-  printf '/tmp\nlua /tmp/d3.lua \n' > /tmp/swap.lua.cmd    # tools/swap_daemon.py --restore uses it
   cd /tmp
   [ -e $D/ui ] || : > /tmp/tmcd3_noui   # no on-scope UI unless $D/ui exists
   rm -f /tmp/tmcd-rs.vok
@@ -196,13 +194,11 @@ work() {
   RC=$?
   log "rust daemon exited rc=$RC"
   [ $RC -eq 0 ] && exit 0      # clean Q: the scope reboots by design
-  # crashed after a good init: the FPGA is set up, a plain restart (or Lua) is enough
+  # crashed after a good init: the FPGA is set up, a plain restart is enough
   $D/tmcd-armv5 --close-fds > /tmp/tmcd-rs.out 2>&1 &
   RP=$!; sleep 3
   kill -0 $RP 2>/dev/null && { log "rust restarted (pid $RP)"; stable $RP; exit 0; }
-  lua /tmp/d3.lua > /tmp/d3.out 2>&1 &
-  stable $!
-  log "lua daemon started"
+  log "rust restart failed; watchdog will reboot"
 }
 work </dev/null >/dev/null 2>&1 &
 echo $! > /tmp/ours.workpid      # the petter watches it (absent for a few us = treated as alive)

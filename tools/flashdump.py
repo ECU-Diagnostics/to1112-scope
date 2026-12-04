@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Full flash backup over USB-TMC (daemon/tmcd3.lua "D" command).
+"""Full flash backup over USB-TMC (daemon "D" command).
 Stop server/scoped.py first (it holds the TMC interface).
     python3 tools/flashdump.py ~/to1112/backup
 Writes mtdN.bin per partition, mtd.txt, errors.txt, SHA256SUMS. Resumable."""

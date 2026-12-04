@@ -1,10 +1,10 @@
-# Rust port of tmcd3.lua (rust/tmcd)
+# The Rust on-scope daemon (rust/tmcd)
 
 Status: daemon done and tested on a mock FPGA; NOT yet run on the scope. The on-device touchscreen UI is NOT ported (see "Not done").
 
 ## Design
 - One static binary `dist/tmcd-armv5` (ARMv5TE soft-float, musl, 467 KB stripped), crate `rust/tmcd`, only dependency `libc`.
-- Protocol: every command of tmcd3.lua (V R W S A B F? N T G GS GX Z K P I M E D X Q), same reply bytes and error strings (parsers in `src/proto.rs` follow the Lua patterns). SPI sequences in `src/fpga.rs` (window, 4080-sample pieces, ring-wrap split, pieces read last-to-first, stream flags written after the re-arm decision = audit F-1).
+- Protocol: every command of the protocol (V R W S A B F? N T G GS GX Z K P I M E D X Q), same reply bytes and error strings (parsers in `src/proto.rs` follow the Lua patterns). SPI sequences in `src/fpga.rs` (window, 4080-sample pieces, ring-wrap split, pieces read last-to-first, stream flags written after the re-arm decision = audit F-1).
 - Threads (`src/engine.rs`):
   - SPI reader: polls status, reads the ring, re-arms, puts the frame in a one-frame slot (generation counter invalidates stale frames).
   - USB/command thread: reads requests, sends frames. While frame k goes out over USB, frame k+1 is read over SPI.

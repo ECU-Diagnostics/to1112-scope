@@ -3,10 +3,18 @@
 Open-source host software for the **Hantek TO1112** handheld oscilloscope (2-channel scope + DMM + generator,
 Allwinner F1C100s, Linux). A Rust daemon (`scoped`) talks to the scope over USB-TMC, pulls samples out of the
 FPGA, and streams them to a browser UI over WebSocket. It also contains an alternative on-scope daemon
-(`tmcd`, Rust, with a Lua predecessor) that exposes a simple ASCII command protocol over USB.
+(`tmcd`, Rust) that exposes a simple ASCII command protocol over USB.
 
 > **Unofficial. Not affiliated with Hantek.** All protocol knowledge here comes from observing the device.
 > No vendor firmware, FPGA images, flash dumps or decompiled vendor code are included.
+
+![Browser app](docs/screens/web-ui-main.png)
+
+| Cursors and measurement statistics | FFT with THD/SNR |
+|---|---|
+| ![](docs/screens/web-ui-cursors.png) | ![](docs/screens/web-ui-fft.png) |
+
+Screenshots: the app running against `scoped --mock` (simulated signals, uncalibrated). The UI text is in Russian.
 
 ## WARNING: you can brick the device
 
@@ -23,13 +31,13 @@ use at your own risk.** There is no warranty (see `LICENSE`).
 | `rust/scoped/` | Host daemon: USB-TMC link, acquisition, streaming, recording, HTTP + WebSocket server (axum, rusb) |
 | `rust/tmcd/` | On-scope daemon (ARMv5, static): FPGA/SPI engine, command protocol, touchscreen UI |
 | `web/` | Browser UI (plain ES modules, no build step): scope view, measurements, FFT/math, decoders (UART/SPI/I2C/CAN/LIN), recording viewer, WebUSB transport, automotive-diagnostics panel (Russian text) |
-| `daemon/` | Lua daemon (reference/fallback), boot hooks (`autostart/`) |
+| `daemon/` | Boot hooks that start the Rust daemon on the scope (`autostart/`) |
 | `server/` | Original Python host server and tools (reference implementation, tests) |
 | `tools/` | Bench/diagnostic scripts, flash dump, release packaging |
 | `esp32/` | ESP32-S3 sketch: serial-console bridge, slcan CAN adapter, SUMP logic analyzer |
 | `pi/` | Raspberry Pi install: udev rule, systemd unit, Wi-Fi AP fallback |
 | `docs/API.md`, `docs/design/` | Protocol and design notes (some notes are rough working notes) |
-| `docs/screens/` | Renders of the touchscreen UI from the host simulator (`tools/ui_sim.lua`), not photos of hardware |
+| `docs/screens/` | Screenshots of the browser app running against `scoped --mock` (simulated signals) |
 
 ## Status
 

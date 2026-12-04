@@ -1,6 +1,6 @@
 #!/bin/sh
 # install.sh [srcdir]  -- run ON THE SCOPE. srcdir (default /tmp) must hold tmcd-armv5, ours-boot.sh,
-# native.sh, uninstall.sh, d3.lua, ui.lua, uiphys.lua. Copies them to /dso/etc/ours and adds the hook
+# native.sh, nostock.sh, uninstall.sh. Copies them to /dso/etc/ours and adds the hook
 # lines to /dso/etc/boot.sh (original kept as boot.sh.stock). Re-running refreshes the files and
 # re-arms the failure counters (rm fails nfails sretry reverted); the old daemon is kept as tmcd-armv5.prev,
 # which native.sh puts back by itself after 2 failed boots in a row. Undo: uninstall.sh.
@@ -11,7 +11,7 @@
 S=${1:-/tmp}; D=/dso/etc/ours; B=/dso/etc/boot.sh
 HOOK='[ -x /dso/etc/ours/ours-boot.sh ] && /dso/etc/ours/ours-boot.sh &   # TO1112 ours'
 die() { echo "install: $*"; rm -f $B.new $B.stock.new; exit 1; }
-for f in tmcd-armv5 ours-boot.sh native.sh nostock.sh uninstall.sh d3.lua ui.lua uiphys.lua; do
+for f in tmcd-armv5 ours-boot.sh native.sh nostock.sh uninstall.sh; do
   [ -s $S/$f ] || die "missing $S/$f"
 done
 grep -q -- --load-fpga $S/tmcd-armv5 || die "$S/tmcd-armv5 has no --load-fpga (old binary: native boot would always fall to stock)"
@@ -31,7 +31,7 @@ sed -i 's#^/dso/etc/ours/native.sh || /dso/app/app .*#/dso/etc/ours/native.sh ||
 grep -q 'ours native' $B.new || die "native hook not added: no line that is exactly /dso/app/app in $B (nothing installed)"
 grep -q 'ours-boot.sh' $B.new && sh -n $B.new || die "patched boot.sh does not validate (nothing installed)"
 # copy stage
-mkdir -p $D/lua || die "cannot create $D"
+mkdir -p $D || die "cannot create $D"
 put() {  # put SRC DST [x]: .new, size check, sh -n for scripts, sync, md5 of the copy, mv
   cp $1 $2.new && [ "$(wc -c < $1)" = "$(wc -c < $2.new)" ] || { rm -f $2.new; die "copy of $1 failed (full flash?)"; }
   case $1 in *.sh) sh -n $2.new || { rm -f $2.new; die "syntax error in copy of $1"; };; esac
@@ -50,12 +50,11 @@ put $S/ours-boot.sh $D/ours-boot.sh x
 put $S/native.sh $D/native.sh x
 put $S/nostock.sh $D/nostock.sh x
 put $S/uninstall.sh $D/uninstall.sh
-for f in d3.lua ui.lua uiphys.lua; do put $S/$f $D/lua/$f; done
 if [ ! -f $B.stock ]; then cp $B $B.stock.new && mv -f $B.stock.new $B.stock || die "cannot save $B.stock"; fi
 sync
 cmp -s $B $B.new && rm -f $B.new || mv -f $B.new $B || die "mv boot.sh failed"
 rm -f $D/fails $D/nfails $D/sretry $D/reverted
 sync
-md5sum $D/tmcd-armv5 $D/ours-boot.sh $D/native.sh $D/nostock.sh $D/lua/*.lua
+md5sum $D/tmcd-armv5 $D/ours-boot.sh $D/native.sh $D/nostock.sh
 tail -n 3 $B
 echo INSTALL_OK
