@@ -33,7 +33,7 @@ use at your own risk.** There is no warranty (see `LICENSE`).
 | `web/` | Browser UI (plain ES modules, no build step): scope view, measurements, FFT/math, decoders (UART/SPI/I2C/CAN/LIN), recording viewer, WebUSB transport, automotive-diagnostics panel (Russian text) |
 | `daemon/` | Boot hooks that start the Rust daemon on the scope (`autostart/`) |
 | `server/` | Original Python host server and tools (reference implementation, tests) |
-| `tools/` | Bench/diagnostic scripts, flash dump, release packaging |
+| `tools/` | Bench/diagnostic scripts, flash dump, release packaging (`tools/release/win7`: Windows 7/10 package) |
 | `esp32/` | ESP32-S3 sketch: serial-console bridge, slcan CAN adapter, SUMP logic analyzer |
 | `pi/` | Raspberry Pi install: udev rule, systemd unit, Wi-Fi AP fallback |
 | `docs/API.md`, `docs/design/` | Protocol and design notes (some notes are rough working notes) |
@@ -59,7 +59,8 @@ Known limits / not verified:
 - CAN decoding with the ESP32 adapter was validated on simulated/loopback data, not on a real vehicle bus.
 - The on-scope boot hooks have limited failure-recovery testing; the scope-UI and mirror features add CPU load and can cause stream gaps.
 - The cold-start register table (`rust/tmcd/src/coldseq.rs`) is **empty** in this repository (see below).
-- No Windows/macOS testing of the host side. Tests were run on Linux x86_64 only.
+- Host side on Windows: tested on a real scope under **Windows 7 SP1 and Windows 10** with the packaged build
+  (`tools/release/win7`, started from `START.bat`). macOS is untested. Unit tests run on Linux x86_64.
 
 ## Build and run (host side)
 
@@ -76,6 +77,14 @@ Open `http://localhost:8090/`. Browser-side tests: `node web/<name>.test.js`. On
 
 The server binds locally by default; see `docs/API.md` for the WebSocket origin check and the `--allow-shell` option
 (raw shell access to the scope; leave it off unless you know why you need it).
+
+### Windows 7 and Windows 10
+
+Tested on a real TO1112 under Windows 7 SP1 and Windows 10. `scoped` is cross-compiled for Windows
+(`i686-pc-windows-gnu` / `x86_64-pc-windows-gnu`) and shipped as a folder the user starts with `START.bat`:
+it picks the 32- or 64-bit binary, installs the WinUSB driver on first run (Zadig), starts the server on
+`127.0.0.1:8090`, opens a bundled portable Firefox ESR, and stops the server cleanly when the browser is closed.
+Details and packaging: [`tools/release/win7/README.md`](tools/release/win7/README.md).
 
 ### Things you must supply yourself
 
